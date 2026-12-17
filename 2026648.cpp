@@ -64,3 +64,27 @@ void planTrips(double budget, int tripId[], string tripName[], string tripDest[]
 void userMenu(int userIndex, string userName[], int userCount, int tripId[],
               string tripName[], string tripDest[], double tripPrice[], int tripSeats[],
               string tripSeller[], int tripStatus[], int tripCount, int bookings[][MAX_TRIPS]);
+
+// declared functions for the seller section 
+void removeTripAt(int index, int tripId[], string tripName[], string tripDest[],
+                  double tripPrice[], int tripSeats[], string tripSeller[], int tripStatus[],
+                  int& tripCount, int bookings[][MAX_TRIPS], int userCount);
+int seatsBookedOnTrip(int bookings[][MAX_TRIPS], int u, int tripIndex);
+void viewMyTrips(string sellerId, int tripId[], string tripName[], string tripDest[],
+                 double tripPrice[], int tripSeats[], string tripSeller[], int tripStatus[],
+                 int tripCount);
+bool addTrip(string sellerId, int tripId[], string tripName[], string tripDest[],
+             double tripPrice[], int tripSeats[], string tripSeller[], int tripStatus[],
+             int& tripCount);
+bool editTrip(string sellerId, int tripId[], string tripName[], double tripPrice[],
+              int tripSeats[], string tripSeller[], int tripStatus[], int tripCount);
+bool deleteTrip(string sellerId, int tripId[], string tripName[], string tripDest[],
+                double tripPrice[], int tripSeats[], string tripSeller[], int tripStatus[],
+                int& tripCount, int bookings[][MAX_TRIPS], int userCount);
+void viewBookings(string sellerId, string userName[], int userCount, int tripId[],
+                  string tripName[], double tripPrice[], string tripSeller[], int tripCount,
+                  int bookings[][MAX_TRIPS]);
+void sellerMenu(int sellerIndex, string userId[], string userName[], int userCount,
+                int tripId[], string tripName[], string tripDest[], double tripPrice[],
+                int tripSeats[], string tripSeller[], int tripStatus[], int& tripCount,
+                int bookings[][MAX_TRIPS]);
