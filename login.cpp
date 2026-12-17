@@ -1,0 +1,425 @@
+
+#include <iostream>
+#include <string>
+#include <fstream>    
+using namespace std;
+
+const int MAX_USERS = 100;
+const int MAX_TRIPS = 100;
+const int MAX_PLAN  = 20;     
+const int PENDING  = 0;        
+const int APPROVED = 1;
+const int REJECTED = 2;
+
+
+void printLine();
+string statusText(int status);
+int readInt();
+double calculateCost(double price, int seats);
+int binarySearchTrip(int tripId[], int low, int high, int target);
+bool loadUsers(string userId[], string userPass[], string userName[], char userRole[],
+               int& userCount);
+void saveUsers(string userId[], string userPass[], string userName[], char userRole[],
+               int userCount);
+bool loadTrips(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+               int tripSeats[], string tripSeller[], int tripStatus[], int& tripCount);
+void saveTrips(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+               int tripSeats[], string tripSeller[], int tripStatus[], int tripCount);
+bool loadBookings(int bookings[][MAX_TRIPS], int userCount, int tripCount);
+void saveBookings(int bookings[][MAX_TRIPS], int userCount, int tripCount);
+int login(string id, string pass, char role, string userId[], string userPass[],
+          char userRole[], int userCount);
+bool registerAccount(char role, string userId[], string userPass[], string userName[],
+                     char userRole[], int& userCount);
+void roleMenu(char role, string userId[], string userPass[], string userName[],
+              char userRole[], int& userCount, int tripId[], string tripName[],
+              string tripDest[], double tripPrice[], int tripSeats[], string tripSeller[],
+              int tripStatus[], int& tripCount, int bookings[][MAX_TRIPS]);
+
+
+string toLowerCase(string word);
+void viewTrips(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+               int tripSeats[], string tripSeller[], int tripStatus[], int tripCount);
+void searchByDestination(string dest, int tripId[], string tripName[], string tripDest[],
+                         double tripPrice[], int tripSeats[], string tripSeller[],
+                         int tripStatus[], int tripCount);
+void setPriorities(double& budget, string& favDest);
+void writeReceipt(string userName, string tripName, int seats, double total);
+bool bookTrip(int userIndex, string userName[], int tripId[], string tripName[],
+              double tripPrice[], int tripSeats[], int tripStatus[], int tripCount,
+              int bookings[][MAX_TRIPS]);
+bool cancelBooking(int userIndex, int tripId[], string tripName[], int tripSeats[],
+                   int tripCount, int bookings[][MAX_TRIPS]);
+void myBookings(int userIndex, int tripId[], string tripName[], double tripPrice[],
+                int tripCount, int bookings[][MAX_TRIPS]);
+void swapInt(int* a, int* b);
+void quickSortByPrice(int order[], double tripPrice[], int low, int high);
+void showSortedByPrice(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+                       int tripSeats[], int tripStatus[], int tripCount);
+void planTripsRecursive(int pos, int candCount, int cand[], double tripPrice[],
+                        double remaining, double spent, bool chosen[],
+                        bool best[], double& bestSpent);
+void planTrips(double budget, int tripId[], string tripName[], string tripDest[],
+               double tripPrice[], int tripSeats[], int tripStatus[], int tripCount);
+void userMenu(int userIndex, string userName[], int userCount, int tripId[],
+              string tripName[], string tripDest[], double tripPrice[], int tripSeats[],
+              string tripSeller[], int tripStatus[], int tripCount, int bookings[][MAX_TRIPS]);
+
+// Part C: Seller section
+void removeTripAt(int index, int tripId[], string tripName[], string tripDest[],
+                  double tripPrice[], int tripSeats[], string tripSeller[], int tripStatus[],
+                  int& tripCount, int bookings[][MAX_TRIPS], int userCount);
+int seatsBookedOnTrip(int bookings[][MAX_TRIPS], int u, int tripIndex);
+void viewMyTrips(string sellerId, int tripId[], string tripName[], string tripDest[],
+                 double tripPrice[], int tripSeats[], string tripSeller[], int tripStatus[],
+                 int tripCount);
+bool addTrip(string sellerId, int tripId[], string tripName[], string tripDest[],
+             double tripPrice[], int tripSeats[], string tripSeller[], int tripStatus[],
+             int& tripCount);
+bool editTrip(string sellerId, int tripId[], string tripName[], double tripPrice[],
+              int tripSeats[], string tripSeller[], int tripStatus[], int tripCount);
+bool deleteTrip(string sellerId, int tripId[], string tripName[], string tripDest[],
+                double tripPrice[], int tripSeats[], string tripSeller[], int tripStatus[],
+                int& tripCount, int bookings[][MAX_TRIPS], int userCount);
+void viewBookings(string sellerId, string userName[], int userCount, int tripId[],
+                  string tripName[], double tripPrice[], string tripSeller[], int tripCount,
+                  int bookings[][MAX_TRIPS]);
+void sellerMenu(int sellerIndex, string userId[], string userName[], int userCount,
+                int tripId[], string tripName[], string tripDest[], double tripPrice[],
+                int tripSeats[], string tripSeller[], int tripStatus[], int& tripCount,
+                int bookings[][MAX_TRIPS]);
+
+
+void applyDiscount(double* price, double percent);
+double totalRevenue(int bookings[][MAX_TRIPS], double tripPrice[],
+                    int userCount, int tripCount, int t);
+void viewAllUsers(string userId[], string userName[], char userRole[], int userCount);
+void viewAllTrips(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+                  int tripSeats[], string tripSeller[], int tripStatus[], int tripCount);
+bool reviewTrips(int tripId[], string tripName[], string tripSeller[], int tripStatus[],
+                 int tripCount);
+void viewReports(char userRole[], int userCount, int tripSeats[], double tripPrice[],
+                 int tripStatus[], int tripCount, int bookings[][MAX_TRIPS]);
+bool discountTrip(int tripId[], string tripName[], double tripPrice[], int tripCount);
+bool deleteAnyTrip(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+                   int tripSeats[], string tripSeller[], int tripStatus[], int& tripCount,
+                   int bookings[][MAX_TRIPS], int userCount);
+bool deleteAccount(string userId[], string userPass[], string userName[], char userRole[],
+                   int& userCount, int tripId[], string tripName[], string tripDest[],
+                   double tripPrice[], int tripSeats[], string tripSeller[], int tripStatus[],
+                   int& tripCount, int bookings[][MAX_TRIPS]);
+void adminMenu(int adminIndex, string userId[], string userPass[], string userName[],
+               char userRole[], int& userCount, int tripId[], string tripName[],
+               string tripDest[], double tripPrice[], int tripSeats[], string tripSeller[],
+               int tripStatus[], int& tripCount, int bookings[][MAX_TRIPS]);
+
+void printLine() {
+    cout << "----------------------------------------" << endl;
+}
+
+string statusText(int status) {
+    switch (status) {
+        case PENDING:  return "Pending";
+        case APPROVED: return "Approved";
+        case REJECTED: return "Rejected";
+        default: return "Unknown";
+    }
+}
+
+int readInt() {
+    string text;
+    while (true) {
+        cin >> text;
+        bool ok = true;
+        int start = 0;
+        if (text[0] == '-') start = 1;                 
+        int len = text.length();
+        if (len == start || len > 9) ok = false;
+        for (int i = start; i < len && ok; i++) {
+            if (text[i] < '0' || text[i] > '9') ok = false;
+        }
+        if (ok) {
+            int number = 0;
+            for (int i = start; i < len; i++) {
+                number = number * 10 + (text[i] - '0');
+            }
+            if (start == 1) number = -number;
+            return number;
+        }
+        cout << "Please enter a valid number: ";
+    }
+}
+
+
+double calculateCost(double price, int seats) {
+    return price * seats;
+}
+
+// Member A - Week 4: recursive binary search (trip ids stay in order).
+int binarySearchTrip(int tripId[], int low, int high, int target) {
+    if (low > high) return -1;                         // base case: not found
+    int mid = (low + high) / 2;
+    if (tripId[mid] == target) return mid;             // base case: found
+    if (target < tripId[mid])
+        return binarySearchTrip(tripId, low, mid - 1, target);
+    return binarySearchTrip(tripId, mid + 1, high, target);
+}
+
+// Member A - Week 3: users.txt holds "id pass name role" on each line.
+bool loadUsers(string userId[], string userPass[], string userName[], char userRole[],
+               int& userCount) {
+    ifstream fin("data/users.txt");
+    if (!fin) return false;                            // file missing
+    int count = 0;
+    while (count < MAX_USERS &&
+           fin >> userId[count] >> userPass[count] >> userName[count] >> userRole[count]) {
+        count++;
+    }
+    fin.close();
+    if (count == 0) return false;                      // empty file
+    userCount = count;
+    return true;
+}
+
+void saveUsers(string userId[], string userPass[], string userName[], char userRole[],
+               int userCount) {
+    ofstream fout("data/users.txt");
+    if (!fout) {
+        cout << "Could not save users.txt (is the data folder there?)" << endl;
+        return;
+    }
+    for (int i = 0; i < userCount; i++) {
+        fout << userId[i] << " " << userPass[i] << " " << userName[i]
+             << " " << userRole[i] << endl;
+    }
+    fout.close();
+}
+
+// Member B - Week 3: trips.txt holds "id name dest price seats sellerId status".
+bool loadTrips(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+               int tripSeats[], string tripSeller[], int tripStatus[], int& tripCount) {
+    ifstream fin("data/trips.txt");
+    if (!fin) return false;
+    int count = 0;
+    while (count < MAX_TRIPS &&
+           fin >> tripId[count] >> tripName[count] >> tripDest[count] >> tripPrice[count]
+               >> tripSeats[count] >> tripSeller[count] >> tripStatus[count]) {
+        count++;
+    }
+    fin.close();
+    tripCount = count;
+    return true;
+}
+
+void saveTrips(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+               int tripSeats[], string tripSeller[], int tripStatus[], int tripCount) {
+    ofstream fout("data/trips.txt");
+    if (!fout) {
+        cout << "Could not save trips.txt" << endl;
+        return;
+    }
+    for (int i = 0; i < tripCount; i++) {
+        fout << tripId[i] << " " << tripName[i] << " " << tripDest[i] << " "
+             << tripPrice[i] << " " << tripSeats[i] << " " << tripSeller[i] << " "
+             << tripStatus[i] << endl;
+    }
+    fout.close();
+}
+
+// Member C - Week 3: bookings.txt holds "userIndex tripIndex seats",
+// one line for every cell of the grid that is not zero.
+bool loadBookings(int bookings[][MAX_TRIPS], int userCount, int tripCount) {
+    ifstream fin("data/bookings.txt");
+    if (!fin) return false;
+    for (int u = 0; u < MAX_USERS; u++)
+        for (int t = 0; t < MAX_TRIPS; t++)
+            bookings[u][t] = 0;
+    int u, t, seats;
+    while (fin >> u >> t >> seats) {
+        if (u >= 0 && u < userCount && t >= 0 && t < tripCount && seats > 0) {
+            bookings[u][t] = seats;
+        }
+    }
+    fin.close();
+    return true;
+}
+
+void saveBookings(int bookings[][MAX_TRIPS], int userCount, int tripCount) {
+    ofstream fout("data/bookings.txt");
+    if (!fout) {
+        cout << "Could not save bookings.txt" << endl;
+        return;
+    }
+    for (int u = 0; u < userCount; u++) {
+        for (int t = 0; t < tripCount; t++) {
+            if (bookings[u][t] > 0) {
+                fout << u << " " << t << " " << bookings[u][t] << endl;
+            }
+        }
+    }
+    fout.close();
+}
+
+// Returns the person's index, or -1 if id, password or role is wrong.
+int login(string id, string pass, char role, string userId[], string userPass[],
+          char userRole[], int userCount) {
+    for (int i = 0; i < userCount; i++) {
+        if (userId[i] == id && userPass[i] == pass && userRole[i] == role) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+// userCount is passed by reference because a new person is added.
+bool registerAccount(char role, string userId[], string userPass[], string userName[],
+                     char userRole[], int& userCount) {
+    if (userCount >= MAX_USERS) {
+        cout << "Storage is full. Cannot register." << endl;
+        return false;
+    }
+    string id, pass, name;
+    cout << "Choose an id (no spaces): ";
+    cin >> id;
+    for (int i = 0; i < userCount; i++) {
+        if (userId[i] == id) {
+            cout << "This id is already taken." << endl;
+            return false;
+        }
+    }
+    cout << "Choose a password: ";
+    cin >> pass;
+    cout << "Enter your name (use _ instead of spaces): ";
+    cin >> name;
+
+    userId[userCount] = id;
+    userPass[userCount] = pass;
+    userName[userCount] = name;
+    userRole[userCount] = role;
+    userCount++;
+    cout << "Account created! You can log in now." << endl;
+    return true;
+}
+
+void roleMenu(char role, string userId[], string userPass[], string userName[],
+              char userRole[], int& userCount, int tripId[], string tripName[],
+              string tripDest[], double tripPrice[], int tripSeats[], string tripSeller[],
+              int tripStatus[], int& tripCount, int bookings[][MAX_TRIPS]) {
+    int choice;
+    do {
+        string title = (role == 'U') ? "USER" : (role == 'S') ? "SELLER" : "ADMIN";
+        cout << endl << "========== " << title << " ==========" << endl;
+        cout << "1. Login" << endl;
+        cout << "2. Register" << endl;
+        cout << "3. Back" << endl;
+        cout << "Enter your choice: ";
+        choice = readInt();
+
+        switch (choice) {
+            case 1: {
+                string id, pass;
+                cout << "Enter id: ";
+                cin >> id;
+                cout << "Enter password: ";
+                cin >> pass;
+                int idx = login(id, pass, role, userId, userPass, userRole, userCount);
+                if (idx == -1) {
+                    cout << "Wrong id or password." << endl;
+                } else if (role == 'U') {
+                    userMenu(idx, userName, userCount, tripId, tripName, tripDest, tripPrice,
+                             tripSeats, tripSeller, tripStatus, tripCount, bookings);
+                } else if (role == 'S') {
+                    sellerMenu(idx, userId, userName, userCount, tripId, tripName, tripDest,
+                               tripPrice, tripSeats, tripSeller, tripStatus, tripCount, bookings);
+                } else {
+                    adminMenu(idx, userId, userPass, userName, userRole, userCount, tripId,
+                              tripName, tripDest, tripPrice, tripSeats, tripSeller,
+                              tripStatus, tripCount, bookings);
+                }
+                break;
+            }
+            case 2:
+                if (role == 'A') {
+                    cout << "Admins cannot register. Admin accounts are added by hand." << endl;
+                } else if (registerAccount(role, userId, userPass, userName, userRole, userCount)) {
+                    saveUsers(userId, userPass, userName, userRole, userCount);
+                }
+                break;
+            case 3:
+                break;
+            default:
+                cout << "Invalid choice." << endl;
+        }
+    } while (choice != 3);
+}
+
+
+//                              
+
+
+int main() {
+    // Sample data is used only if the data files are missing or empty.
+    string userId[MAX_USERS]   = {"admin", "ali", "sarah", "ahmed", "hunza_travels", "north_tours"};
+    string userPass[MAX_USERS] = {"admin123", "ali123", "sarah123", "ahmed123", "seller123", "seller456"};
+    string userName[MAX_USERS] = {"Admin", "Ali", "Sarah", "Ahmed", "Hunza_Travels", "North_Tours"};
+    char   userRole[MAX_USERS] = {'A', 'U', 'U', 'U', 'S', 'S'};
+    int userCount = 6;
+
+    int    tripId[MAX_TRIPS]     = {101, 102, 103, 104};
+    string tripName[MAX_TRIPS]   = {"Hunza_Valley_Tour", "Naran_Kaghan_Trip", "Swat_Weekend", "Fairy_Meadows_Trek"};
+    string tripDest[MAX_TRIPS]   = {"Hunza", "Naran", "Swat", "Fairy_Meadows"};
+    double tripPrice[MAX_TRIPS]  = {18000, 14000, 9500, 16500};
+    int    tripSeats[MAX_TRIPS]  = {12, 10, 8, 6};
+    string tripSeller[MAX_TRIPS] = {"hunza_travels", "north_tours", "hunza_travels", "north_tours"};
+    int    tripStatus[MAX_TRIPS] = {APPROVED, APPROVED, APPROVED, PENDING};
+    int tripCount = 4;
+
+    
+    static int bookings[MAX_USERS][MAX_TRIPS] = {0};
+
+    
+    if (!loadUsers(userId, userPass, userName, userRole, userCount))
+        cout << "users.txt not found, using sample users." << endl;
+    if (!loadTrips(tripId, tripName, tripDest, tripPrice, tripSeats, tripSeller,
+                   tripStatus, tripCount))
+        cout << "trips.txt not found, using sample trips." << endl;
+    loadBookings(bookings, userCount, tripCount);
+
+    int choice;
+    do {
+        cout << endl << "~~~~~~~~ TRIP MANAGEMENT SYSTEM ~~~~~~~~" << endl;
+        cout << "1. User" << endl;
+        cout << "2. Seller" << endl;
+        cout << "3. Admin" << endl;
+        cout << "4. Exit" << endl;
+        cout << "Enter your choice: ";
+        choice = readInt();
+
+        switch (choice) {
+            case 1:
+                roleMenu('U', userId, userPass, userName, userRole, userCount, tripId, tripName,
+                         tripDest, tripPrice, tripSeats, tripSeller, tripStatus, tripCount, bookings);
+                break;
+            case 2:
+                roleMenu('S', userId, userPass, userName, userRole, userCount, tripId, tripName,
+                         tripDest, tripPrice, tripSeats, tripSeller, tripStatus, tripCount, bookings);
+                break;
+            case 3:
+                roleMenu('A', userId, userPass, userName, userRole, userCount, tripId, tripName,
+                         tripDest, tripPrice, tripSeats, tripSeller, tripStatus, tripCount, bookings);
+                break;
+            case 4:
+                // ---- Level 3: save everything at exit ----
+                saveUsers(userId, userPass, userName, userRole, userCount);
+                saveTrips(tripId, tripName, tripDest, tripPrice, tripSeats, tripSeller,
+                          tripStatus, tripCount);
+                saveBookings(bookings, userCount, tripCount);
+                cout << "Data saved. Goodbye!" << endl;
+                break;
+            default:
+                cout << "Invalid choice." << endl;
+        }
+    } while (choice != 4);
+
+    return 0;
+}
