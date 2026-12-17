@@ -34,5 +34,33 @@ bool registerAccount(char role, string userId[], string userPass[], string userN
                      char userRole[], int& userCount);
 void roleMenu(char role, string userId[], string userPass[], string userName[],
               char userRole[], int& userCount, int tripId[], string tripName[],
-              string tripDest[], double tripPrice[], int tripSeats[], string tripSeller[],
-              int tripStatus[], int& tripCount, int bookings[][MAX_TRIPS]);
+              string tripDest[], double tripPrice[], int tripSeats[], string tripSeller[],int tripStatus[], int& tripCount, int bookings[][MAX_TRIPS]);
+
+//declaration of functions 
+string toLowerCase(string word);
+void viewTrips(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+               int tripSeats[], string tripSeller[], int tripStatus[], int tripCount);
+void searchByDestination(string dest, int tripId[], string tripName[], string tripDest[],
+                         double tripPrice[], int tripSeats[], string tripSeller[],
+                         int tripStatus[], int tripCount);
+void setPriorities(double& budget, string& favDest);
+void writeReceipt(string userName, string tripName, int seats, double total);
+bool bookTrip(int userIndex, string userName[], int tripId[], string tripName[],
+              double tripPrice[], int tripSeats[], int tripStatus[], int tripCount,
+              int bookings[][MAX_TRIPS]);
+bool cancelBooking(int userIndex, int tripId[], string tripName[], int tripSeats[],
+                   int tripCount, int bookings[][MAX_TRIPS]);
+void myBookings(int userIndex, int tripId[], string tripName[], double tripPrice[],
+                int tripCount, int bookings[][MAX_TRIPS]);
+void swapInt(int* a, int* b);
+void quickSortByPrice(int order[], double tripPrice[], int low, int high);
+void showSortedByPrice(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+                       int tripSeats[], int tripStatus[], int tripCount);
+void planTripsRecursive(int pos, int candCount, int cand[], double tripPrice[],
+                        double remaining, double spent, bool chosen[],
+                        bool best[], double& bestSpent);
+void planTrips(double budget, int tripId[], string tripName[], string tripDest[],
+               double tripPrice[], int tripSeats[], int tripStatus[], int tripCount);
+void userMenu(int userIndex, string userName[], int userCount, int tripId[],
+              string tripName[], string tripDest[], double tripPrice[], int tripSeats[],
+              string tripSeller[], int tripStatus[], int tripCount, int bookings[][MAX_TRIPS]);
