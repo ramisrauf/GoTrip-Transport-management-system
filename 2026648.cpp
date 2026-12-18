@@ -206,3 +206,89 @@ bool loadTrips(int tripId[], string tripName[], string tripDest[], double tripPr
     tripCount = count;
     return true;
 }
+
+void saveTrips(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+               int tripSeats[], string tripSeller[], int tripStatus[], int tripCount) {
+    ofstream fout("data/trips.txt");
+    if (!fout) {
+        cout << "Could not save trips.txt" << endl;
+        return;
+    }
+    for (int i = 0; i < tripCount; i++) {
+        fout << tripId[i] << " " << tripName[i] << " " << tripDest[i] << " "
+             << tripPrice[i] << " " << tripSeats[i] << " " << tripSeller[i] << " "
+             << tripStatus[i] << endl;
+    }
+    fout.close();
+}
+
+bool loadBookings(int bookings[][MAX_TRIPS], int userCount, int tripCount) {
+    ifstream fin("data/bookings.txt");
+    if (!fin) return false;
+    for (int u = 0; u < MAX_USERS; u++)
+        for (int t = 0; t < MAX_TRIPS; t++)
+            bookings[u][t] = 0;
+    int u, t, seats;
+    while (fin >> u >> t >> seats) {
+        if (u >= 0 && u < userCount && t >= 0 && t < tripCount && seats > 0) {
+            bookings[u][t] = seats;
+        }
+    }
+    fin.close();
+    return true;
+}
+
+void saveBookings(int bookings[][MAX_TRIPS], int userCount, int tripCount) {
+    ofstream fout("data/bookings.txt");
+    if (!fout) {
+        cout << "Could not save bookings.txt" << endl;
+        return;
+    }
+    for (int u = 0; u < userCount; u++) {
+        for (int t = 0; t < tripCount; t++) {
+            if (bookings[u][t] > 0) {
+                fout << u << " " << t << " " << bookings[u][t] << endl;
+            }
+        }
+    }
+    fout.close();
+  
+  int login(string id, string pass, char role, string userId[], string userPass[],
+          char userRole[], int userCount) {
+    for (int i = 0; i < userCount; i++) {
+        if (userId[i] == id && userPass[i] == pass && userRole[i] == role) {
+            return i;
+        }
+    }
+    return -1;
+}
+}
+
+bool registerAccount(char role, string userId[], string userPass[], string userName[],
+                     char userRole[], int& userCount) {
+    if (userCount >= MAX_USERS) {
+        cout << "Storage is full. Cannot register." << endl;
+        return false;
+    }
+    string id, pass, name;
+    cout << "Choose an id (no spaces): ";
+    cin >> id;
+    for (int i = 0; i < userCount; i++) {
+        if (userId[i] == id) {
+            cout << "This id is already taken." << endl;
+            return false;
+        }
+    }
+    cout << "Choose a password: ";
+    cin >> pass;
+    cout << "Enter your name (use _ instead of spaces): ";
+    cin >> name;
+
+    userId[userCount] = id;
+    userPass[userCount] = pass;
+    userName[userCount] = name;
+    userRole[userCount] = role;
+    userCount++;
+    cout << "Account created! You can log in now." << endl;
+    return true;
+}
