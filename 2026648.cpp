@@ -150,3 +150,59 @@ int readInt() {
         cout << "Please enter a valid number: ";
     }
 }
+
+double calculateCost(double price, int seats) {
+    return price * seats;
+}
+
+int binarySearchTrip(int tripId[], int low, int high, int target) {
+    if (low > high) return -1;                         // base case: not found
+    int mid = (low + high) / 2;
+    if (tripId[mid] == target) return mid;             // base case: found
+    if (target < tripId[mid])
+        return binarySearchTrip(tripId, low, mid - 1, target);
+    return binarySearchTrip(tripId, mid + 1, high, target);
+}
+bool loadUsers(string userId[], string userPass[], string userName[], char userRole[],
+               int& userCount) {
+    ifstream fin("data/users.txt");
+    if (!fin) return false;                            // file missing
+    int count = 0;
+    while (count < MAX_USERS &&
+           fin >> userId[count] >> userPass[count] >> userName[count] >> userRole[count]) {
+        count++;
+    }
+    fin.close();
+    if (count == 0) return false;                      // empty file
+    userCount = count;
+    return true;
+}
+
+void saveUsers(string userId[], string userPass[], string userName[], char userRole[],
+               int userCount) {
+    ofstream fout("data/users.txt");
+    if (!fout) {
+        cout << "Could not save users.txt (is the data folder there?)" << endl;
+        return;
+    }
+    for (int i = 0; i < userCount; i++) {
+        fout << userId[i] << " " << userPass[i] << " " << userName[i]
+             << " " << userRole[i] << endl;
+    }
+    fout.close();
+}
+
+bool loadTrips(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+               int tripSeats[], string tripSeller[], int tripStatus[], int& tripCount) {
+    ifstream fin("data/trips.txt");
+    if (!fin) return false;
+    int count = 0;
+    while (count < MAX_TRIPS &&
+           fin >> tripId[count] >> tripName[count] >> tripDest[count] >> tripPrice[count]
+               >> tripSeats[count] >> tripSeller[count] >> tripStatus[count]) {
+        count++;
+    }
+    fin.close();
+    tripCount = count;
+    return true;
+}
