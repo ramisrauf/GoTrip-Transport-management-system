@@ -292,3 +292,70 @@ bool registerAccount(char role, string userId[], string userPass[], string userN
     cout << "Account created! You can log in now." << endl;
     return true;
 }
+void roleMenu(char role, string userId[], string userPass[], string userName[],
+              char userRole[], int& userCount, int tripId[], string tripName[],
+              string tripDest[], double tripPrice[], int tripSeats[], string tripSeller[],
+              int tripStatus[], int& tripCount, int bookings[][MAX_TRIPS]) {
+    int choice;
+    do {
+        string title = (role == 'U') ? "USER" : (role == 'S') ? "SELLER" : "ADMIN";
+        cout << endl << "========== " << title << " ==========" << endl;
+        cout << "1. Login" << endl;
+        cout << "2. Register" << endl;
+        cout << "3. Back" << endl;
+        cout << "Enter your choice: ";
+        choice = readInt();
+
+        switch (choice) {
+            case 1: {
+                string id, pass;
+                cout << "Enter id: ";
+                cin >> id;
+                cout << "Enter password: ";
+                cin >> pass;
+                int idx = login(id, pass, role, userId, userPass, userRole, userCount);
+                if (idx == -1) {
+                    cout << "Wrong id or password." << endl;
+                } else if (role == 'U') {
+                    userMenu(idx, userName, userCount, tripId, tripName, tripDest, tripPrice,
+                             tripSeats, tripSeller, tripStatus, tripCount, bookings);
+                } else if (role == 'S') {
+                    sellerMenu(idx, userId, userName, userCount, tripId, tripName, tripDest,
+                               tripPrice, tripSeats, tripSeller, tripStatus, tripCount, bookings);
+                } else {
+                    adminMenu(idx, userId, userPass, userName, userRole, userCount, tripId,
+                              tripName, tripDest, tripPrice, tripSeats, tripSeller,
+                              tripStatus, tripCount, bookings);
+                }
+                break;
+            }
+            case 2:
+                if (role == 'A') {
+                    cout << "Admins cannot register. Admin accounts are added by hand." << endl;
+                } else if (registerAccount(role, userId, userPass, userName, userRole, userCount)) {
+                    saveUsers(userId, userPass, userName, userRole, userCount);
+                }
+                break;
+            case 3:
+                break;
+            default:
+                cout << "Invalid choice." << endl;
+        }
+    } while (choice != 3);
+}
+int main() {
+    // Sample data is used only if the data files are missing or empty.
+    string userId[MAX_USERS]   = {"admin", "ali", "sarah", "ahmed", "hunza_travels", "north_tours"};
+    string userPass[MAX_USERS] = {"admin123", "ali123", "sarah123", "ahmed123", "seller123", "seller456"};
+    string userName[MAX_USERS] = {"Admin", "Ali", "Sarah", "Ahmed", "Hunza_Travels", "North_Tours"};
+    char   userRole[MAX_USERS] = {'A', 'U', 'U', 'U', 'S', 'S'};
+    int userCount = 6;
+
+    int    tripId[MAX_TRIPS]     = {101, 102, 103, 104};
+    string tripName[MAX_TRIPS]   = {"Hunza_Valley_Tour", "Naran_Kaghan_Trip", "Swat_Weekend", "Fairy_Meadows_Trek"};
+    string tripDest[MAX_TRIPS]   = {"Hunza", "Naran", "Swat", "Fairy_Meadows"};
+    double tripPrice[MAX_TRIPS]  = {18000, 14000, 9500, 16500};
+    int    tripSeats[MAX_TRIPS]  = {12, 10, 8, 6};
+    string tripSeller[MAX_TRIPS] = {"hunza_travels", "north_tours", "hunza_travels", "north_tours"};
+    int    tripStatus[MAX_TRIPS] = {APPROVED, APPROVED, APPROVED, PENDING};
+    int tripCount = 4;
