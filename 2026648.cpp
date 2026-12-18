@@ -88,3 +88,65 @@ void sellerMenu(int sellerIndex, string userId[], string userName[], int userCou
                 int tripId[], string tripName[], string tripDest[], double tripPrice[],
                 int tripSeats[], string tripSeller[], int tripStatus[], int& tripCount,
                 int bookings[][MAX_TRIPS]);
+
+// Function prototype: Applies a percentage discount to a trip's price.
+void applyDiscount(double* price, double percent);
+double totalRevenue(int bookings[][MAX_TRIPS], double tripPrice[],
+                    int userCount, int tripCount, int t);
+void viewAllUsers(string userId[], string userName[], char userRole[], int userCount);
+void viewAllTrips(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+                  int tripSeats[], string tripSeller[], int tripStatus[], int tripCount);
+bool reviewTrips(int tripId[], string tripName[], string tripSeller[], int tripStatus[],
+                 int tripCount);
+void viewReports(char userRole[], int userCount, int tripSeats[], double tripPrice[],
+                 int tripStatus[], int tripCount, int bookings[][MAX_TRIPS]);
+bool discountTrip(int tripId[], string tripName[], double tripPrice[], int tripCount);
+bool deleteAnyTrip(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+                   int tripSeats[], string tripSeller[], int tripStatus[], int& tripCount,
+                   int bookings[][MAX_TRIPS], int userCount);
+bool deleteAccount(string userId[], string userPass[], string userName[], char userRole[],
+                   int& userCount, int tripId[], string tripName[], string tripDest[],
+                   double tripPrice[], int tripSeats[], string tripSeller[], int tripStatus[],
+                   int& tripCount, int bookings[][MAX_TRIPS]);
+void adminMenu(int adminIndex, string userId[], string userPass[], string userName[],
+               char userRole[], int& userCount, int tripId[], string tripName[],
+               string tripDest[], double tripPrice[], int tripSeats[], string tripSeller[],
+               int tripStatus[], int& tripCount, int bookings[][MAX_TRIPS]);
+// Prints a horizontal separator line to make the output easier to read.
+void printLine() {
+    cout << "----------------------------------------" << endl;
+}
+
+string statusText(int status) {
+    switch (status) {
+        case PENDING:  return "Pending";
+        case APPROVED: return "Approved";
+        case REJECTED: return "Rejected";
+        default:       return "Unknown";
+    }
+}
+
+int readInt() {
+    string text;
+    while (true) {
+        cin >> text;
+        bool ok = true;
+        int start = 0;
+      // If the first character is '-', allow it as a negative sign.
+        if (text[0] == '-') start = 1;                 // allow a minus sign
+        int len = text.length();
+        if (len == start || len > 9) ok = false;
+        for (int i = start; i < len && ok; i++) {
+            if (text[i] < '0' || text[i] > '9') ok = false;
+        }
+        if (ok) {
+            int number = 0;
+            for (int i = start; i < len; i++) {
+                number = number * 10 + (text[i] - '0');
+            }
+            if (start == 1) number = -number;
+            return number;
+        }
+        cout << "Please enter a valid number: ";
+    }
+}
