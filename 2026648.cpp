@@ -359,3 +359,192 @@ int main() {
     string tripSeller[MAX_TRIPS] = {"hunza_travels", "north_tours", "hunza_travels", "north_tours"};
     int    tripStatus[MAX_TRIPS] = {APPROVED, APPROVED, APPROVED, PENDING};
     int tripCount = 4;
+
+  //created a function for bookings 
+ static int bookings[MAX_USERS][MAX_TRIPS] = {0};
+
+    if (!loadUsers(userId, userPass, userName, userRole, userCount))
+        cout << "users.txt not found, using sample users." << endl;
+    if (!loadTrips(tripId, tripName, tripDest, tripPrice, tripSeats, tripSeller,
+                   tripStatus, tripCount))
+        cout << "trips.txt not found, using sample trips." << endl;
+    loadBookings(bookings, userCount, tripCount);
+
+    int choice;
+    do {
+        cout << endl << "~~~~~~~~ TRIP MANAGEMENT SYSTEM ~~~~~~~~" << endl;
+        cout << "1. User" << endl;  //created a menu for the selection of roles
+        cout << "2. Seller" << endl;
+        cout << "3. Admin" << endl;
+        cout << "4. Exit" << endl;
+        cout << "Enter your choice: ";
+        choice = readInt();
+
+        switch (choice) {
+            case 1:
+                roleMenu('U', userId, userPass, userName, userRole, userCount, tripId, tripName,
+                         tripDest, tripPrice, tripSeats, tripSeller, tripStatus, tripCount, bookings);
+                break;
+            case 2:
+                roleMenu('S', userId, userPass, userName, userRole, userCount, tripId, tripName,
+                         tripDest, tripPrice, tripSeats, tripSeller, tripStatus, tripCount, bookings);
+                break;
+            case 3:
+                roleMenu('A', userId, userPass, userName, userRole, userCount, tripId, tripName,
+                         tripDest, tripPrice, tripSeats, tripSeller, tripStatus, tripCount, bookings);
+                break;
+            case 4:
+                
+                saveUsers(userId, userPass, userName, userRole, userCount);
+                saveTrips(tripId, tripName, tripDest, tripPrice, tripSeats, tripSeller,
+                          tripStatus, tripCount);
+                saveBookings(bookings, userCount, tripCount);
+                cout << "Data saved. Goodbye!" << endl;
+                break;
+            default:
+                cout << "Invalid choice." << endl;
+        }
+    } while (choice != 4);
+
+    return 0;
+}
+
+
+string toLowerCase(string word) {
+    for (int i = 0; i < (int)word.length(); i++) {
+        if (word[i] >= 'A' && word[i] <= 'Z') word[i] = word[i] + 32;
+    }
+    return word;
+}
+
+//created a function for viewing the trips after they are approved by the admin 
+void viewTrips(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+               int tripSeats[], string tripSeller[], int tripStatus[], int tripCount) {
+    bool any = false;
+    cout << "======== AVAILABLE TRIPS ========" << endl;
+    for (int i = 0; i < tripCount; i++) {
+        if (tripStatus[i] == APPROVED) {
+            cout << "Trip id:     " << tripId[i] << endl;
+            cout << "Name:        " << tripName[i] << endl;
+            cout << "Destination: " << tripDest[i] << endl;
+            cout << "Price:       " << tripPrice[i] << endl;
+            cout << "Seats left:  " << tripSeats[i] << endl;
+            cout << "Seller:      " << tripSeller[i] << endl;
+            printLine();
+            any = true;
+        }
+    }
+    if (!any) cout << "No trips available." << endl;
+}
+
+//the user will enter the destination and we will provide the information regarding the availability 
+void searchByDestination(string dest, int tripId[], string tripName[], string tripDest[],
+                         double tripPrice[], int tripSeats[], string tripSeller[],
+                         int tripStatus[], int tripCount) {
+    bool any = false;
+    for (int i = 0; i < tripCount; i++) {
+        if (toLowerCase(tripDest[i]) == toLowerCase(dest) && tripStatus[i] == APPROVED) {
+            cout << tripId[i] << "  " << tripName[i] << "  " << tripPrice[i]
+                 << "  " << tripSeats[i] << " seats  seller: " << tripSeller[i] << endl;
+            any = true;
+        }
+    }
+    if (!any) cout << "No trips available for " << dest << "." << endl;
+}
+
+//setting the priorities of the user 
+void setPriorities(double& budget, string& favDest) {
+    cout << "Enter your budget: ";
+    int b = readInt();
+    while (b <= 0) {
+        cout << "Budget must be more than 0: ";
+        b = readInt();
+    }
+    budget = b;
+    cout << "Enter your favourite destination: ";
+    cin >> favDest;
+    cout << "Priorities saved." << endl;
+}
+
+
+void writeReceipt(string userName, string tripName, int seats, double total) {
+    ofstream fout("data/receipts.txt", ios::app);
+    if (!fout) return;
+    fout << "User: " << userName << " | Trip: " << tripName << " | Seats: "
+         << seats << " | Total: " << total << endl;
+    fout.close();
+}
+
+ // handling the complete booking process for a user
+bool bookTrip(int userIndex, string userName[], int tripId[], string tripName[],
+              double tripPrice[], int tripSeats[], int tripStatus[], int tripCount,
+              int bookings[][MAX_TRIPS]) {
+    cout << "Enter the trip id to book: ";
+    int id = readInt();
+    int idx = binarySearchTrip(tripId, 0, tripCount - 1, id);
+    if (idx == -1 || tripStatus[idx] != APPROVED) {
+        cout << "Trip not found." << endl;
+        return false;
+    }
+    if (tripSeats[idx] == 0) {
+        cout << "Sorry, this trip is full." << endl;
+        return false;
+    }
+    cout << "Seats left: " << tripSeats[idx] << ". How many seats? ";
+    int seats = readInt();
+    if (seats <= 0 || seats > tripSeats[idx]) {
+        cout << "Invalid number of seats." << endl;
+        return false;
+    }
+    double total = calculateCost(tripPrice[idx], seats);
+    tripSeats[idx] -= seats;
+    bookings[userIndex][idx] += seats;
+    writeReceipt(userName[userIndex], tripName[idx], seats, total);
+    cout << "Booked " << seats << " seat(s) on " << tripName[idx] << endl;
+    cout << "Total cost: " << total << endl;
+    return true;
+}
+
+//created a function that will return true or false through the "cancel booking function"
+//here the binary search will check the array 
+bool cancelBooking(int userIndex, int tripId[], string tripName[], int tripSeats[],
+                   int tripCount, int bookings[][MAX_TRIPS]) {
+    cout << "Enter the trip id to cancel: ";
+    int id = readInt();
+    int idx = binarySearchTrip(tripId, 0, tripCount - 1, id);
+    if (idx == -1 || bookings[userIndex][idx] == 0) {
+        cout << "You have no booking on this trip." << endl;
+        return false;
+    }
+    int seats = bookings[userIndex][idx];
+    tripSeats[idx] += seats;                    
+    bookings[userIndex][idx] = 0;                      
+    cout << "Cancelled " << seats << " seat(s) on " << tripName[idx] << endl;
+    return true;
+}
+
+void myBookings(int userIndex, int tripId[], string tripName[], double tripPrice[],
+                int tripCount, int bookings[][MAX_TRIPS]) {
+    double total = 0;
+    bool any = false;
+    cout << "======== MY BOOKINGS ========" << endl;
+    for (int t = 0; t < tripCount; t++) {
+        if (bookings[userIndex][t] > 0) {
+            double cost = calculateCost(tripPrice[t], bookings[userIndex][t]);
+            cout << tripId[t] << "  " << tripName[t] << "  seats: "
+                 << bookings[userIndex][t] << "  cost: " << cost << endl;
+            total += cost;
+            any = true;
+        }
+    }
+    if (!any) cout << "You have no bookings." << endl;
+    else cout << "Total spent: " << total << endl;
+}
+
+
+void swapInt(int* a, int* b) {
+    int temp = *a;
+    *a = *b;
+    *b = temp;
+}
+
