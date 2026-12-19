@@ -547,4 +547,202 @@ void swapInt(int* a, int* b) {
     *a = *b;
     *b = temp;
 }
+// Recursively sorts an array  based on tripPrice
+void quickSortByPrice(int order[], double tripPrice[], int low, int high) {
+    if (low >= high) return;                           // base case
+    double pivot = tripPrice[order[high]];
+    int i = low - 1;
+    for (int j = low; j < high; j++) {
+        if (tripPrice[order[j]] <= pivot) {
+            i++;
+            swapInt(&order[i], &order[j]);
+        }
+    }
+    swapInt(&order[i + 1], &order[high]);
+    quickSortByPrice(order, tripPrice, low, i);
+    quickSortByPrice(order, tripPrice, i + 2, high);
+}
+
+//sorts them by price 
+void showSortedByPrice(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+                       int tripSeats[], int tripStatus[], int tripCount) {
+    int order[MAX_TRIPS];
+    int n = 0;
+    for (int i = 0; i < tripCount; i++) {
+        if (tripStatus[i] == APPROVED) {
+            order[n] = i;
+            n++;
+        }
+    }
+    if (n == 0) {
+        cout << "No trips available." << endl;
+        return;
+    }
+    quickSortByPrice(order, tripPrice, 0, n - 1);
+    cout << "======== TRIPS BY PRICE (LOW TO HIGH) ========" << endl;
+    for (int k = 0; k < n; k++) {
+        int i = order[k];
+        cout << tripPrice[i] << "  " << tripId[i] << "  " << tripName[i]
+             << "  (" << tripDest[i] << ")  " << tripSeats[i] << " seats" << endl;
+    }
+}
+
+
+void planTripsRecursive(int pos, int candCount, int cand[], double tripPrice[],
+                        double remaining, double spent, bool chosen[],
+                        bool best[], double& bestSpent) {
+    if (pos == candCount) {                            // base case
+        if (spent > bestSpent) {
+            bestSpent = spent;
+            for (int i = 0; i < candCount; i++) best[i] = chosen[i];
+        }
+        return;
+    }
+    chosen[pos] = false;                               // choice 1: skip
+    planTripsRecursive(pos + 1, candCount, cand, tripPrice, remaining, spent,
+                       chosen, best, bestSpent);
+
+    double price = tripPrice[cand[pos]];
+    if (price <= remaining) {                          // choice 2: take
+        chosen[pos] = true;
+        planTripsRecursive(pos + 1, candCount, cand, tripPrice, remaining - price,
+                           spent + price, chosen, best, bestSpent);
+        chosen[pos] = false;
+    }
+}
+// Prepares eligible trips and displays the trip plan within a user's budget
+void planTrips(double budget, int tripId[], string tripName[], string tripDest[],
+               double tripPrice[], int tripSeats[], int tripStatus[], int tripCount) {
+    int cand[MAX_PLAN];
+    int candCount = 0;
+    for (int i = 0; i < tripCount && candCount < MAX_PLAN; i++) {
+        if (tripStatus[i] == APPROVED && tripSeats[i] > 0 && tripPrice[i] <= budget) {
+            cand[candCount] = i;
+            candCount++;
+        }
+    }
+    if (candCount == 0) {
+        cout << "No trips fit in a budget of " << budget << endl;
+        return;
+    }
+    bool chosen[MAX_PLAN] = {false};
+    bool best[MAX_PLAN] = {false};
+    double bestSpent = 0;
+    planTripsRecursive(0, candCount, cand, tripPrice, budget, 0, chosen, best, bestSpent);
+
+    cout << "Best plan for a budget of " << budget << " (1 seat each):" << endl;
+    printLine();
+    for (int i = 0; i < candCount; i++) {
+        if (best[i]) {
+            int t = cand[i];
+            cout << tripId[t] << "  " << tripName[t] << "  (" << tripDest[t]
+                 << ")  " << tripPrice[t] << endl;
+        }
+    }
+    printLine();
+    cout << "Total: " << bestSpent << "   Left over: " << budget - bestSpent << endl;
+}
+//displaying user menu
+void userMenu(int userIndex, string userName[], int userCount, int tripId[],
+              string tripName[], string tripDest[], double tripPrice[], int tripSeats[],
+              string tripSeller[], int tripStatus[], int tripCount, int bookings[][MAX_TRIPS]) {
+    double budget = 0;
+    string favDest = "";
+    int choice;
+    cout << "Welcome, " << userName[userIndex] << "!" << endl;
+    do {
+        cout << endl << "========== USER MENU ==========" << endl;
+        cout << "1. View trips" << endl;
+        cout << "2. Search by destination" << endl;
+        cout << "3. Set priorities" << endl;
+        cout << "4. Book a trip" << endl;
+        cout << "5. Cancel a booking" << endl;
+        cout << "6. My bookings" << endl;
+        cout << "7. Sort trips by price" << endl;
+        cout << "8. Plan trips within budget" << endl;
+        cout << "9. Logout" << endl;
+        cout << "Enter your choice: ";
+        choice = readInt();
+
+        switch (choice) {
+            case 1:
+                viewTrips(tripId, tripName, tripDest, tripPrice, tripSeats,
+                          tripSeller, tripStatus, tripCount);
+                break;
+            case 2: {
+                string dest;
+                if (favDest != "") {
+                    cout << "Showing your favourite destination: " << favDest << endl;
+                    dest = favDest;
+                } else {
+                    cout << "Enter the destination: ";
+                    cin >> dest;
+                }
+                searchByDestination(dest, tripId, tripName, tripDest, tripPrice,
+                                    tripSeats, tripSeller, tripStatus, tripCount);
+                break;
+            }
+            case 3:
+                setPriorities(budget, favDest);
+                break;
+            case 4:
+                if (bookTrip(userIndex, userName, tripId, tripName, tripPrice, tripSeats,
+                             tripStatus, tripCount, bookings)) {
+                    saveTrips(tripId, tripName, tripDest, tripPrice, tripSeats,
+                              tripSeller, tripStatus, tripCount);
+                    saveBookings(bookings, userCount, tripCount);
+                }
+                break;
+            case 5:
+                if (cancelBooking(userIndex, tripId, tripName, tripSeats, tripCount, bookings)) {
+                    saveTrips(tripId, tripName, tripDest, tripPrice, tripSeats,
+                              tripSeller, tripStatus, tripCount);
+                    saveBookings(bookings, userCount, tripCount);
+                }
+                break;
+            case 6:
+                myBookings(userIndex, tripId, tripName, tripPrice, tripCount, bookings);
+                break;
+            case 7:
+                showSortedByPrice(tripId, tripName, tripDest, tripPrice, tripSeats,
+                                  tripStatus, tripCount);
+                break;
+            case 8:
+                if (budget <= 0) {
+                    cout << "Enter your budget: ";
+                    budget = readInt();
+                }
+                planTrips(budget, tripId, tripName, tripDest, tripPrice, tripSeats,
+                          tripStatus, tripCount);
+                break;
+            case 9:
+                cout << "Logging out..." << endl;
+                break;
+            default:
+                cout << "Invalid choice." << endl;
+        }
+    } while (choice != 9);
+}
+// Deletes a trip at a given index
+void removeTripAt(int index, int tripId[], string tripName[], string tripDest[],
+          double tripPrice[], int tripSeats[], string tripSeller[], int tripStatus[],
+          int& tripCount, int bookings[][MAX_TRIPS], int userCount) {
+// Shift trip details one position to the left to overwrite the deleted trip        
+    for (int j = index; j < tripCount - 1; j++) {
+        tripId[j]     = tripId[j + 1];
+        tripName[j]   = tripName[j + 1];
+        tripDest[j]   = tripDest[j + 1];
+        tripPrice[j]  = tripPrice[j + 1];
+        tripSeats[j]  = tripSeats[j + 1];
+        tripSeller[j] = tripSeller[j + 1];
+        tripStatus[j] = tripStatus[j + 1];
+        for (int u = 0; u < userCount; u++) {
+           bookings[u][j] = bookings[u][j + 1];
+        }
+    }
+    for (int u = 0; u < userCount; u++) {
+        bookings[u][tripCount - 1] = 0;                // clear old last column
+    }
+    tripCount--;
+}
 
