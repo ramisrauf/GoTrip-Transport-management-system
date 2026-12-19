@@ -952,3 +952,277 @@ void sellerMenu(int sellerIndex, string userId[], string userName[], int userCou
         }
     } while (choice != 6);
 }
+
+void applyDiscount(double* price, double percent) {
+    *price = *price - (*price * percent / 100);
+}
+
+
+double totalRevenue(int bookings[][MAX_TRIPS], double tripPrice[],
+                    int userCount, int tripCount, int t) {
+    if (t >= tripCount) return 0;                      // base case
+    int seats = seatsBookedOnTrip(bookings, userCount - 1, t);
+    return seats * tripPrice[t] + totalRevenue(bookings, tripPrice, userCount, tripCount, t + 1);
+}
+
+void viewAllUsers(string userId[], string userName[], char userRole[], int userCount) {
+    cout << "======== ALL ACCOUNTS ========" << endl;
+    for (int i = 0; i < userCount; i++) {
+        string role = (userRole[i] == 'A') ? "Admin"
+                    : (userRole[i] == 'S') ? "Seller" : "User";
+        cout << i + 1 << ") " << userId[i] << "  -  " << userName[i]
+             << "  -  " << role << endl;
+    }
+}
+
+void viewAllTrips(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+                  int tripSeats[], string tripSeller[], int tripStatus[], int tripCount) {
+    cout << "======== ALL TRIPS ========" << endl;
+    if (tripCount == 0) cout << "No trips in the system." << endl;
+    for (int i = 0; i < tripCount; i++) {
+        cout << tripId[i] << "  " << tripName[i] << "  (" << tripDest[i] << ")  "
+             << tripPrice[i] << "  " << tripSeats[i] << " seats  seller: "
+             << tripSeller[i] << "  status: ";
+        switch (tripStatus[i]) {
+            case PENDING:  cout << "Pending"  << endl; break;
+            case APPROVED: cout << "Approved" << endl; break;
+            case REJECTED: cout << "Rejected" << endl; break;
+            default:       cout << "Unknown"  << endl;
+        }
+    }
+}
+
+
+bool reviewTrips(int tripId[], string tripName[], string tripSeller[], int tripStatus[],
+                 int tripCount) {
+    bool any = false;
+    cout << "======== PENDING TRIPS ========" << endl;
+    for (int i = 0; i < tripCount; i++) {
+        if (tripStatus[i] == PENDING) {
+            cout << tripId[i] << "  " << tripName[i] << "  seller: " << tripSeller[i] << endl;
+            any = true;
+        }
+    }
+    if (!any) {
+        cout << "No pending trips." << endl;
+        return false;
+    }
+    cout << "Enter the trip id to review (0 to cancel): ";
+    int id = readInt();
+    if (id == 0) return false;
+    int idx = binarySearchTrip(tripId, 0, tripCount - 1, id);
+    if (idx == -1 || tripStatus[idx] != PENDING) {
+        cout << "Only pending trips can be reviewed." << endl;
+        return false;
+    }
+    cout << "1. Approve" << endl << "2. Reject" << endl << "3. Cancel" << endl;
+    cout << "Enter your decision: ";
+    int decision = readInt();
+    switch (decision) {
+        case 1:
+            tripStatus[idx] = APPROVED;
+            cout << "Trip " << tripId[idx] << " approved." << endl;
+            return true;
+        case 2:
+            tripStatus[idx] = REJECTED;
+            cout << "Trip " << tripId[idx] << " rejected." << endl;
+            return true;
+        case 3:
+            cout << "No change made." << endl;
+            return false;
+        default:
+            cout << "Invalid decision." << endl;
+            return false;
+    }
+}
+
+void viewReports(char userRole[], int userCount, int tripSeats[], double tripPrice[],
+                 int tripStatus[], int tripCount, int bookings[][MAX_TRIPS]) {
+    int users = 0, sellers = 0, admins = 0;
+    int pending = 0, approved = 0, rejected = 0;
+    int seatsBooked = 0, seatsFree = 0;
+
+    for (int i = 0; i < userCount; i++) {
+        switch (userRole[i]) {
+            case 'U': users++;   break;
+            case 'S': sellers++; break;
+            case 'A': admins++;  break;
+        }
+    }
+    for (int t = 0; t < tripCount; t++) {
+        switch (tripStatus[t]) {
+            case PENDING:  pending++;  break;
+            case APPROVED: approved++; break;
+            case REJECTED: rejected++; break;
+        }
+        seatsFree += tripSeats[t];
+        seatsBooked += seatsBookedOnTrip(bookings, userCount - 1, t);
+    }
+    cout << "======== REPORTS ========" << endl;
+    cout << "Users: " << users << "   Sellers: " << sellers << "   Admins: " << admins << endl;
+    cout << "Trips: " << tripCount << "  (Pending " << pending << ", Approved "
+         << approved << ", Rejected " << rejected << ")" << endl;
+    cout << "Seats booked: " << seatsBooked << "   Seats still free: " << seatsFree << endl;
+    cout << "Total value of bookings: "
+         << totalRevenue(bookings, tripPrice, userCount, tripCount, 0) << endl;
+}
+
+
+bool discountTrip(int tripId[], string tripName[], double tripPrice[], int tripCount) {
+    cout << "Enter the trip id: ";
+    int id = readInt();
+    int idx = binarySearchTrip(tripId, 0, tripCount - 1, id);
+    if (idx == -1) {
+        cout << "Trip not found." << endl;
+        return false;
+    }
+    cout << "Enter the discount percent (1 to 90): ";
+    int percent = readInt();
+    if (percent < 1 || percent > 90) {
+        cout << "Discount must be between 1 and 90." << endl;
+        return false;
+    }
+    applyDiscount(&tripPrice[idx], percent);
+    cout << "New price of " << tripName[idx] << ": " << tripPrice[idx] << endl;
+    return true;
+}
+
+
+bool deleteAnyTrip(int tripId[], string tripName[], string tripDest[], double tripPrice[],
+                   int tripSeats[], string tripSeller[], int tripStatus[], int& tripCount,
+                   int bookings[][MAX_TRIPS], int userCount) {
+    cout << "Enter the trip id to delete: ";
+    int id = readInt();
+    int idx = binarySearchTrip(tripId, 0, tripCount - 1, id);
+    if (idx == -1) {
+        cout << "Trip not found." << endl;
+        return false;
+    }
+    string answer;
+    cout << "Delete " << tripName[idx] << "? (y/n): ";
+    cin >> answer;
+    if (answer == "y" || answer == "Y") {
+        removeTripAt(idx, tripId, tripName, tripDest, tripPrice, tripSeats, tripSeller,
+                     tripStatus, tripCount, bookings, userCount);
+        cout << "Trip deleted." << endl;
+        return true;
+    }
+    cout << "Nothing deleted." << endl;
+    return false;
+}
+
+
+bool deleteAccount(string userId[], string userPass[], string userName[], char userRole[],
+                   int& userCount, int tripId[], string tripName[], string tripDest[],
+                   double tripPrice[], int tripSeats[], string tripSeller[], int tripStatus[],
+                   int& tripCount, int bookings[][MAX_TRIPS]) {
+    cout << "Enter the id of the account to delete: ";
+    string id;
+    cin >> id;
+    int idx = -1;
+    for (int i = 0; i < userCount; i++) {
+        if (userId[i] == id) idx = i;
+    }
+    if (idx == -1) {
+        cout << "Account not found." << endl;
+        return false;
+    }
+    if (userRole[idx] == 'A') {
+        cout << "An admin account cannot be deleted." << endl;
+        return false;
+    }
+    if (userRole[idx] == 'U') {
+        for (int t = 0; t < tripCount; t++) {          // return the user's seats
+            tripSeats[t] += bookings[idx][t];
+        }
+    } else {
+        // seller: remove all their trips (backward loop keeps shifting safe)
+        for (int t = tripCount - 1; t >= 0; t--) {
+            if (tripSeller[t] == id) {
+                removeTripAt(t, tripId, tripName, tripDest, tripPrice, tripSeats,
+                             tripSeller, tripStatus, tripCount, bookings, userCount);
+            }
+        }
+    }
+    for (int i = idx; i < userCount - 1; i++) {        // shift users and grid rows up
+        userId[i]   = userId[i + 1];
+        userPass[i] = userPass[i + 1];
+        userName[i] = userName[i + 1];
+        userRole[i] = userRole[i + 1];
+        for (int t = 0; t < tripCount; t++) {
+            bookings[i][t] = bookings[i + 1][t];
+        }
+    }
+    for (int t = 0; t < MAX_TRIPS; t++) {
+        bookings[userCount - 1][t] = 0;                // clear old last row
+    }
+    userCount--;
+    cout << "Account " << id << " deleted." << endl;
+    return true;
+}
+
+void adminMenu(int adminIndex, string userId[], string userPass[], string userName[],
+               char userRole[], int& userCount, int tripId[], string tripName[],
+               string tripDest[], double tripPrice[], int tripSeats[], string tripSeller[],
+               int tripStatus[], int& tripCount, int bookings[][MAX_TRIPS]) {
+    int choice;
+    cout << "Welcome, " << userName[adminIndex] << "!" << endl;
+    do {
+        cout << endl << "========== ADMIN MENU ==========" << endl;
+        cout << "1. View all accounts" << endl;
+        cout << "2. View all trips" << endl;
+        cout << "3. Review pending trips" << endl;
+        cout << "4. View reports" << endl;
+        cout << "5. Discount a trip" << endl;
+        cout << "6. Delete any trip" << endl;
+        cout << "7. Delete an account" << endl;
+        cout << "8. Logout" << endl;
+        cout << "Enter your choice: ";
+        choice = readInt();
+
+        bool tripsChanged = false;
+        switch (choice) {
+            case 1:
+                viewAllUsers(userId, userName, userRole, userCount);
+                break;
+            case 2:
+                viewAllTrips(tripId, tripName, tripDest, tripPrice, tripSeats,
+                             tripSeller, tripStatus, tripCount);
+                break;
+            case 3:
+                tripsChanged = reviewTrips(tripId, tripName, tripSeller, tripStatus, tripCount);
+                break;
+            case 4:
+                viewReports(userRole, userCount, tripSeats, tripPrice, tripStatus,
+                            tripCount, bookings);
+                break;
+            case 5:
+                tripsChanged = discountTrip(tripId, tripName, tripPrice, tripCount);
+                break;
+            case 6:
+                tripsChanged = deleteAnyTrip(tripId, tripName, tripDest, tripPrice, tripSeats,
+                                             tripSeller, tripStatus, tripCount, bookings,
+                                             userCount);
+                break;
+            case 7:
+                if (deleteAccount(userId, userPass, userName, userRole, userCount, tripId,
+                                  tripName, tripDest, tripPrice, tripSeats, tripSeller,
+                                  tripStatus, tripCount, bookings)) 
+                {
+                    saveUsers(userId, userPass, userName, userRole, userCount);
+                    tripsChanged = true;
+                }
+                break;
+            case 8:
+                cout << "Logging out..." << endl;
+                break;
+            default:
+                cout << "Invalid choice." << endl;
+        }
+        if (tripsChanged) {                            // save only if something changed
+            saveTrips(tripId, tripName, tripDest, tripPrice, tripSeats,
+                      tripSeller, tripStatus, tripCount);
+            saveBookings(bookings, userCount, tripCount);
+        }
+    } while (choice != 8);
+}
