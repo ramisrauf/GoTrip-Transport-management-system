@@ -1,0 +1,4 @@
+101 Hunza_Valley_Tour Hunza 18000 12 hunza_travels 1
+102 Naran_Kaghan_Trip Naran 14000 10 north_tours 1
+103 Swat_Weekend Swat 9500 8 hunza_travels 1
+104 Fairy_Meadows_Trek Fairy_Meadows 16500 6 north_tours 0
