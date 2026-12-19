@@ -1,0 +1,6 @@
+admin admin123 Admin A
+ali ali123 Ali U
+sarah sarah123 Sarah U
+ahmed ahmed123 Ahmed U
+hunza_travels seller123 Hunza_Travels S
+north_tours seller456 North_Tours S
