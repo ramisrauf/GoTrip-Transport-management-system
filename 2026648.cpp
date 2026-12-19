@@ -252,7 +252,7 @@ void saveBookings(int bookings[][MAX_TRIPS], int userCount, int tripCount) {
         }
     }
     fout.close();
-  
+}
   int login(string id, string pass, char role, string userId[], string userPass[],
           char userRole[], int userCount) {
     for (int i = 0; i < userCount; i++) {
@@ -262,7 +262,7 @@ void saveBookings(int bookings[][MAX_TRIPS], int userCount, int tripCount) {
     }
     return -1;
 }
-}
+
 
 bool registerAccount(char role, string userId[], string userPass[], string userName[],
                      char userRole[], int& userCount) {
